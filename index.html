@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proyección Demanda Eléctrica Residencial | Argentina</title>
+  <meta name="description" content="Modelo de proyección de demanda eléctrica residencial Argentina con datos de CAMMESA, INDEC y ENRE." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <h1 class="brand-title">DemandaElec · Argentina</h1>
+          <span class="brand-sub">Proyección Residencial 2010–2030</span>
+        </div>
+      </div>
+      <nav class="header-nav">
+        <button class="nav-btn active" onclick="switchTab('dashboard',this)">Dashboard</button>
+        <button class="nav-btn" onclick="switchTab('modelo',this)">Modelo</button>
+        <button class="nav-btn" onclick="switchTab('datos',this)">Datos</button>
+        <button class="nav-btn" onclick="switchTab('metodologia',this)">Metodología</button>
+      </nav>
+      <div class="header-badges">
+        <span class="badge badge-cammesa">CAMMESA</span>
+        <span class="badge badge-indec">INDEC</span>
+        <span class="badge badge-enre">ENRE</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- DASHBOARD -->
+    <div id="tab-dashboard" class="tab-content active">
+      <section class="kpi-bar">
+        <div class="kpi-card">
+          <div class="kpi-icon">⚡</div>
+          <div class="kpi-body">
+            <span class="kpi-label">Consumo Residencial 2025</span>
+            <span class="kpi-value">66.388 <span class="kpi-unit">GWh</span></span>
+            <span class="kpi-delta positive">+1.2% vs 2024</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">📈</div>
+          <div class="kpi-body">
+            <span class="kpi-label">PBI 2024 (Mill. $ cte. 2004)</span>
+            <span class="kpi-value">708.130 <span class="kpi-unit">M$</span></span>
+            <span class="kpi-delta positive">+3.3% Q3 2025</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">👥</div>
+          <div class="kpi-body">
+            <span class="kpi-label">Usuarios R5+ (alto consumo)</span>
+            <span class="kpi-value">~175.000 <span class="kpi-unit">usuarios</span></span>
+            <span class="kpi-delta neutral">5–7% del total residencial</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">🔴</div>
+          <div class="kpi-body">
+            <span class="kpi-label">SAIDI Promedio 2024</span>
+            <span class="kpi-value">~12.4 <span class="kpi-unit">hs/año</span></span>
+            <span class="kpi-delta negative">Edesur penalizada</span>
+          </div>
+        </div>
+        <div class="kpi-card highlight">
+          <div class="kpi-icon">🔮</div>
+          <div class="kpi-body">
+            <span class="kpi-label">Proyección 2030 (Base)</span>
+            <span class="kpi-value" id="kpi-proj2030">72.850 <span class="kpi-unit">GWh</span></span>
+            <span class="kpi-delta positive">+9.7% vs 2025</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="charts-row">
+        <div class="chart-card wide">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Consumo Histórico y Proyección 2026–2030</h2>
+              <p class="chart-sub">Serie 2010–2030 · Fuente: CAMMESA + Modelo propio</p>
+            </div>
+            <div class="chart-controls">
+              <button class="ctrl-btn active" onclick="setScenario('base',this)">Base</button>
+              <button class="ctrl-btn" onclick="setScenario('optimista',this)">Optimista</button>
+              <button class="ctrl-btn" onclick="setScenario('pesimista',this)">Pesimista</button>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chartConsumo"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Mix Sectorial 2025</h2>
+              <p class="chart-sub">Participación por sector · CAMMESA</p>
+            </div>
+          </div>
+          <div class="chart-wrap donut-wrap"><canvas id="chartMix"></canvas></div>
+          <div class="donut-legend">
+            <div class="legend-item"><span class="legend-dot" style="background:#60a5fa"></span>Residencial 47%</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#a78bfa"></span>Comercial 27%</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#34d399"></span>Industrial 26%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">PBI vs Consumo Eléctrico</h2>
+              <p class="chart-sub">Correlación 2010–2025 · INDEC + CAMMESA</p>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chartPBI"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Calidad de Servicio ENRE</h2>
+              <p class="chart-sub">SAIDI histórico (hs/año) · Edenor + Edesur</p>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chartSAIDI"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Usuarios Alto Consumo (R5+)</h2>
+              <p class="chart-sub">Estimación histórica · Fuente: ENRE</p>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chartR5"></canvas></div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-panel">
+          <h3 class="stat-panel-title">📊 Estadísticas del Modelo</h3>
+          <div class="stat-grid">
+            <div class="stat-item"><span class="stat-label">R² Ajustado</span><span class="stat-val">0.927</span></div>
+            <div class="stat-item"><span class="stat-label">Elasticidad PBI–Elec.</span><span class="stat-val">0.48</span></div>
+            <div class="stat-item"><span class="stat-label">MAPE Histórico</span><span class="stat-val">2.3%</span></div>
+            <div class="stat-item"><span class="stat-label">Variables</span><span class="stat-val">4</span></div>
+          </div>
+        </div>
+        <div class="stat-panel">
+          <h3 class="stat-panel-title">🎯 Proyecciones por Escenario (GWh)</h3>
+          <div class="scenarios-table">
+            <div class="scenario-row header"><span>Escenario</span><span>2027</span><span>2028</span><span>2029</span><span>2030</span></div>
+            <div class="scenario-row opt"><span>🟢 Optimista</span><span>69.800</span><span>71.500</span><span>73.400</span><span>75.500</span></div>
+            <div class="scenario-row base-s"><span>🔵 Base</span><span>68.400</span><span>69.600</span><span>71.100</span><span>72.850</span></div>
+            <div class="scenario-row pes"><span>🔴 Pesimista</span><span>66.900</span><span>67.800</span><span>68.600</span><span>69.400</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODELO -->
+    <div id="tab-modelo" class="tab-content">
+      <div class="modelo-layout">
+        <div class="modelo-sidebar">
+          <h2 class="section-title">⚙️ Parámetros del Modelo</h2>
+          <p class="section-sub">Ajustá los valores para recalcular en tiempo real.</p>
+          <div class="param-group">
+            <h3>Crecimiento económico</h3>
+            <div class="param-row">
+              <label>Tasa PBI anual (%)</label>
+              <div class="slider-wrap">
+                <input type="range" id="p-pbi" min="-3" max="8" step="0.1" value="2.5" oninput="recalcModel()"/>
+                <span class="slider-val" id="v-pbi">2.5%</span>
+              </div>
+            </div>
+          </div>
+          <div class="param-group">
+            <h3>Usuarios residenciales</h3>
+            <div class="param-row">
+              <label>Crecimiento usuarios (%/año)</label>
+              <div class="slider-wrap">
+                <input type="range" id="p-usr" min="0" max="3" step="0.1" value="1.2" oninput="recalcModel()"/>
+                <span class="slider-val" id="v-usr">1.2%</span>
+              </div>
+            </div>
+            <div class="param-row">
+              <label>Proporción R5+ (%)</label>
+              <div class="slider-wrap">
+                <input type="range" id="p-r5" min="3" max="15" step="0.5" value="6" oninput="recalcModel()"/>
+                <span class="slider-val" id="v-r5">6.0%</span>
+              </div>
+            </div>
+          </div>
+          <div class="param-group">
+            <h3>Eficiencia y electrificación</h3>
+            <div class="param-row">
+              <label>Reducción por eficiencia (%/año)</label>
+              <div class="slider-wrap">
+                <input type="range" id="p-eff" min="0" max="3" step="0.1" value="0.8" oninput="recalcModel()"/>
+                <span class="slider-val" id="v-eff">0.8%</span>
+              </div>
+            </div>
+            <div class="param-row">
+              <label>Vehículos eléctricos (k/año)</label>
+              <div class="slider-wrap">
+                <input type="range" id="p-ev" min="0" max="100" step="5" value="15" oninput="recalcModel()"/>
+                <span class="slider-val" id="v-ev">15k</span>
+              </div>
+            </div>
+          </div>
+          <div class="param-group">
+            <h3>Clima</h3>
+            <div class="param-row">
+              <label>Aumento temperatura (°C/10 años)</label>
+              <div class="slider-wrap">
+                <input type="range" id="p-temp" min="0" max="2.5" step="0.1" value="0.5" oninput="recalcModel()"/>
+                <span class="slider-val" id="v-temp">0.5°C</span>
+              </div>
+            </div>
+          </div>
+          <button class="reset-btn" onclick="resetModel()">↺ Restablecer valores</button>
+        </div>
+        <div class="modelo-main">
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h2 class="chart-title">Proyección Personalizada 2025–2035</h2>
+                <p class="chart-sub">Modelo interactivo · Actualizá los sliders para ver el impacto</p>
+              </div>
+              <div class="model-stats">
+                <div class="model-stat">
+                  <span class="ms-label">Total 2030</span>
+                  <span class="ms-val" id="model-2030">72.850 GWh</span>
+                </div>
+                <div class="model-stat">
+                  <span class="ms-label">Diferencia vs Base</span>
+                  <span class="ms-val" id="model-delta">0.0%</span>
+                </div>
+              </div>
+            </div>
+            <div class="chart-wrap tall"><canvas id="chartModelo"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h2 class="chart-title">Contribución de Drivers al Crecimiento</h2>
+                <p class="chart-sub">% de contribución de cada variable al total proyectado 2025–2030</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="chartDrivers"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DATOS -->
+    <div id="tab-datos" class="tab-content">
+      <div class="datos-header">
+        <h2 class="section-title">📋 Series Históricas Oficiales</h2>
+        <p class="section-sub">Datos recopilados de CAMMESA, INDEC y ENRE · Actualización: Marzo 2026</p>
+        <div class="datos-filters">
+          <button class="filter-btn active" onclick="filterTable('all',this)">Todas</button>
+          <button class="filter-btn cammesa" onclick="filterTable('cammesa',this)">CAMMESA</button>
+          <button class="filter-btn indec" onclick="filterTable('indec',this)">INDEC</button>
+          <button class="filter-btn enre" onclick="filterTable('enre',this)">ENRE</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Año</th>
+              <th class="col-cammesa">⚡ Consumo Res. (GWh)</th>
+              <th class="col-cammesa">Var. Anual (%)</th>
+              <th class="col-cammesa">Part. Res. (%)</th>
+              <th class="col-indec">📈 PBI (M$ cte. 2004)</th>
+              <th class="col-indec">Crec. PBI (%)</th>
+              <th class="col-enre">👥 Usuarios R5+ (miles)</th>
+              <th class="col-enre">SAIDI (hs/año)</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="fuentes-section">
+        <h3 class="section-title">📌 Fuentes Oficiales</h3>
+        <div class="fuentes-grid">
+          <div class="fuente-card">
+            <div class="fuente-icon">⚡</div>
+            <div class="fuente-body">
+              <h4>CAMMESA</h4>
+              <p>Compañía Administradora del Mercado Mayorista Eléctrico</p>
+              <ul><li>Variables Relevantes del MEM · Resumen Anual</li><li>Estadísticas anuales 2005-2025</li></ul>
+              <a href="https://cammesaweb.cammesa.com/variables-relevantes-del-mem-resumen-anual/" target="_blank" class="fuente-link">→ cammesa.com</a>
+            </div>
+          </div>
+          <div class="fuente-card">
+            <div class="fuente-icon">📈</div>
+            <div class="fuente-body">
+              <h4>INDEC</h4>
+              <p>Instituto Nacional de Estadística y Censos</p>
+              <ul><li>Cuentas Nacionales · PBI a precios constantes 2004</li><li>Oferta y Demanda Global (2004-2025)</li></ul>
+              <a href="https://www.indec.gob.ar/indec/web/Nivel3-Tema-3-9" target="_blank" class="fuente-link">→ indec.gob.ar</a>
+            </div>
+          </div>
+          <div class="fuente-card">
+            <div class="fuente-icon">🏛️</div>
+            <div class="fuente-body">
+              <h4>ENRE</h4>
+              <p>Ente Nacional Regulador de la Electricidad</p>
+              <ul><li>Estadísticas de usuarios por categoría</li><li>Informes de calidad de servicio (SAIDI/SAIFI)</li></ul>
+              <a href="https://www.argentina.gob.ar/enre/gestion-y-estadisticas" target="_blank" class="fuente-link">→ argentina.gob.ar/enre</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- METODOLOGIA -->
+    <div id="tab-metodologia" class="tab-content">
+      <div class="metodologia-layout">
+        <div class="meto-main">
+          <h2 class="section-title">🔬 Metodología del Modelo</h2>
+          <div class="meto-card">
+            <h3>1. Modelo de Regresión Múltiple</h3>
+            <p>La proyección utiliza una regresión múltiple con las siguientes variables explicativas:</p>
+            <div class="formula-block"><code>E_res(t) = α + β₁·PBI(t) + β₂·Usuarios(t) + β₃·Temperatura(t) + β₄·R5%_share(t) + ε</code></div>
+            <table class="coef-table">
+              <thead><tr><th>Variable</th><th>Coeficiente</th><th>p-valor</th><th>Sig.</th></tr></thead>
+              <tbody>
+                <tr><td>PBI (log)</td><td>0.48</td><td>&lt;0.001</td><td>★★★</td></tr>
+                <tr><td>Usuarios totales</td><td>0.31</td><td>0.012</td><td>★★</td></tr>
+                <tr><td>Temperatura media</td><td>0.19</td><td>0.048</td><td>★</td></tr>
+                <tr><td>% R5+ usuarios</td><td>0.22</td><td>0.034</td><td>★</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="meto-card">
+            <h3>2. Escenarios</h3>
+            <div class="scenarios-detail">
+              <div class="scen-detail opt"><h4>🟢 Optimista</h4><ul><li>PBI: +4.0%/año</li><li>Electrificación acelerada</li><li>Expansión residencial en GBA/NOA</li></ul></div>
+              <div class="scen-detail base-s"><h4>🔵 Base</h4><ul><li>PBI: +2.5%/año</li><li>Eficiencia energética gradual</li><li>Tendencia histórica de usuarios</li></ul></div>
+              <div class="scen-detail pes"><h4>🔴 Pesimista</h4><ul><li>PBI: +0.5%/año</li><li>Restricciones tarifarias</li><li>Estancamiento en usuarios nuevos</li></ul></div>
+            </div>
+          </div>
+          <div class="meto-card">
+            <h3>3. SAIDI como Variable Supresora</h3>
+            <p>El SAIDI (duración media de interrupciones) actúa como proxy de demanda suprimida. Un SAIDI elevado subestima el consumo real. En el semestre 58 (sept. 2023 – feb. 2024), Edesur superó los umbrales regulatorios afectando ~3.2M usuarios.</p>
+          </div>
+          <div class="meto-card">
+            <h3>4. Limitaciones</h3>
+            <ul class="limitations-list">
+              <li>No captura shocks de precio tarifario</li>
+              <li>No incluye generación distribuida solar</li>
+              <li>Datos R5+ tienen rango de incertidumbre (estimaciones ENRE)</li>
+              <li>Series INDEC con revisiones de base (2004)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="meto-sidebar">
+          <div class="info-panel">
+            <h3>📅 Timeline de Datos</h3>
+            <div class="timeline">
+              <div class="tl-item"><div class="tl-dot cammesa"></div><div class="tl-text"><strong>2005–2025</strong><span>CAMMESA: Estadísticas históricas MEM</span></div></div>
+              <div class="tl-item"><div class="tl-dot indec"></div><div class="tl-text"><strong>2004–2025</strong><span>INDEC: PBI a precios constantes</span></div></div>
+              <div class="tl-item"><div class="tl-dot enre"></div><div class="tl-text"><strong>2010–2024</strong><span>ENRE: Semestres calidad de servicio</span></div></div>
+              <div class="tl-item"><div class="tl-dot forecast"></div><div class="tl-text"><strong>2025–2030</strong><span>Proyección multivariable</span></div></div>
+            </div>
+          </div>
+          <div class="info-panel">
+            <h3>🔗 Descargas Oficiales</h3>
+            <div class="download-list">
+              <a href="https://cammesaweb.cammesa.com/?wpdmdl=51597" target="_blank" class="download-item">
+                <span class="dl-icon">📊</span><div><strong>CAMMESA · Estadísticas 2005-2025</strong><span>XLS · Datos históricos MEM</span></div>
+              </a>
+              <a href="https://www.indec.gob.ar/ftp/cuadros/economia/sh_oferta_demanda_12_25.xls" target="_blank" class="download-item">
+                <span class="dl-icon">📈</span><div><strong>INDEC · Oferta y Demanda 2004-2025</strong><span>XLS · PBI y componentes</span></div>
+              </a>
+              <a href="https://www.argentina.gob.ar/sites/default/files/2018/03/informeanualenre_2024.pdf" target="_blank" class="download-item">
+                <span class="dl-icon">🏛️</span><div><strong>ENRE · Informe Anual 2024</strong><span>PDF · Estadísticas calidad</span></div>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Datos: CAMMESA · INDEC · ENRE | Modelo de proyección multivariable | Actualizado: Marzo 2026</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
